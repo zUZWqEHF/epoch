@@ -1,0 +1,30 @@
+// Package registry implements the Epoch snapshot registry backed by TOS.
+//
+// # vk-cocoon Integration
+//
+// vk-cocoon imports this package to automatically pull snapshots before cloning VMs.
+//
+// Setup in vk-cocoon's main.go or provider initialization:
+//
+//	import "github.com/zUZWqEHF/epoch/registry"
+//
+//	// Create puller — reads TOS creds from k8s ConfigMap "agent-env".
+//	puller, err := registry.NewPuller("/data01/cocoon", "prod", "agent-env")
+//	if err != nil {
+//	    log.Fatalf("epoch puller: %v", err)
+//	}
+//
+//	// Pre-warm known snapshots at startup (non-blocking).
+//	puller.PreWarm([]string{"sre-agent-bot", "sre-agent-diagnosis"})
+//
+// In the provider's CreatePod, before calling `cocoon vm clone`:
+//
+//	// Ensure snapshot is available locally before cloning.
+//	if err := puller.EnsureSnapshot(ctx, image); err != nil {
+//	    return fmt.Errorf("epoch ensure %s: %w", image, err)
+//	}
+//	// Now safe to: cocoon vm clone --cold <image>
+//
+// The Puller is thread-safe, idempotent, and caches pull results.
+// Subsequent calls for the same snapshot return immediately.
+package registry

@@ -1,0 +1,71 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: epoch-server
+  namespace: prod
+  labels:
+    app: epoch-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: epoch-server
+  template:
+    metadata:
+      labels:
+        app: epoch-server
+    spec:
+      containers:
+      - name: epoch
+        image: epoch-server:latest
+        imagePullPolicy: IfNotPresent
+        args:
+          - serve
+          - --addr=:8080
+          - --dsn=epoch:epoch@tcp(host.docker.internal:3306)/epoch?parseTime=true
+        ports:
+        - containerPort: 8080
+          name: http
+        envFrom:
+        - configMapRef:
+            name: agent-env
+            optional: true
+        env:
+        - name: TOS_ACCESS_KEY
+          valueFrom:
+            configMapKeyRef:
+              name: agent-env
+              key: TOS_ACCESS_KEY
+              optional: true
+        - name: TOS_BUCKET
+          valueFrom:
+            configMapKeyRef:
+              name: agent-env
+              key: TOS_BUCKET
+              optional: true
+        readinessProbe:
+          httpGet:
+            path: /v2/
+            port: http
+          initialDelaySeconds: 3
+          periodSeconds: 10
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: "1"
+            memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: epoch-server
+  namespace: prod
+spec:
+  selector:
+    app: epoch-server
+  ports:
+  - port: 8080
+    targetPort: http
+    name: http

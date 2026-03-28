@@ -1,0 +1,24 @@
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: epoch
+      MYSQL_DATABASE: epoch
+      MYSQL_USER: epoch
+      MYSQL_PASSWORD: epoch
+    ports:
+      - "3306:3306"
+    volumes:
+      - epoch-mysql:/var/lib/mysql
+    command: >
+      --default-authentication-plugin=mysql_native_password
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  epoch-mysql:
